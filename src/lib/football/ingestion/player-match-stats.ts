@@ -30,7 +30,7 @@ const getEventTimeInSeconds = (
     4: 105,
   };
 
-  if (period === null || timeStamp === null) {
+  if (period == null || timeStamp == null) {
     return minute * 60;
   }
 

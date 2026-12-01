@@ -8,6 +8,9 @@ vi.mock("@/lib/db/prisma", () => ({
     matchEvent: {
       findMany: vi.fn(),
     },
+    player: {
+      findMany: vi.fn(),
+    },
     playerMatchStat: {
       findUnique: vi.fn(),
       upsert: vi.fn(),
@@ -21,6 +24,8 @@ import { syncStatsBombPlayerMatchStats } from "./player-match-stats";
 describe("syncStatsBombPlayerMatchStats", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+
+    vi.mocked(prisma.player.findMany).mockResolvedValue([]);
   });
 
   it("aggregates player statistics from match events", async () => {
@@ -136,6 +141,7 @@ describe("syncStatsBombPlayerMatchStats", () => {
         interceptions: 1,
         yellowCards: 1,
         redCards: 0,
+        minutesPlayed: 0,
       },
       update: {
         goals: 1,
@@ -149,6 +155,7 @@ describe("syncStatsBombPlayerMatchStats", () => {
         interceptions: 1,
         yellowCards: 1,
         redCards: 0,
+        minutesPlayed: 0,
       },
     });
   });
