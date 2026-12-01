@@ -16,9 +16,13 @@ export const syncStatsBombPlayers = async (matchExternalId: number) => {
     }
   >();
 
+  const startingPlayerExternalIds = new Set<number>();
+
   for (const event of events) {
     if (event.type.name === "Starting XI" && event.team?.id) {
       for (const entry of event.tactics?.lineup ?? []) {
+        startingPlayerExternalIds.add(entry.player.id);
+
         players.set(entry.player.id, {
           externalId: entry.player.id,
           name: entry.player.name,
@@ -94,10 +98,23 @@ export const syncStatsBombPlayers = async (matchExternalId: number) => {
     }
   }
 
+  const startingPlayers = await prisma.player.findMany({
+    where: {
+      provider: "statsbomb",
+      externalId: {
+        in: [...startingPlayerExternalIds],
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
   return {
     matchExternalId,
     playersProcessed: players.size,
     playersCreated: created,
     playersUpdated: updated,
+    startingPlayerIds: startingPlayers.map((player) => player.id),
   };
 };

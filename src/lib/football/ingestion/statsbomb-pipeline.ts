@@ -83,7 +83,10 @@ export const syncStatsBombPipeline = async ({
 
     const eventsResult = await syncStatsBombMatchEvents(externalId);
 
-    const playerStatsResult = await syncStatsBombPlayerMatchStats(externalId);
+    const playerStatsResult = await syncStatsBombPlayerMatchStats(
+      externalId,
+      playersResult.startingPlayerIds
+    );
 
     matchResults.push({
       matchExternalId: externalId,
