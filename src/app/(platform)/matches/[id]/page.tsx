@@ -92,7 +92,13 @@ const MatchPage = async ({ params }: MatchPageProps) => {
 
         {match.provider === "statsbomb" && (
           <div className="mt-8">
-            <MatchPlayerStats playerStats={match.playerStats} />
+            <MatchPlayerStats
+              playerStats={match.playerStats}
+              homeTeamId={match.homeTeam.id}
+              awayTeamId={match.awayTeam.id}
+              homeTeamName={match.homeTeam.name}
+              awayTeamName={match.awayTeam.name}
+            />
           </div>
         )}
 

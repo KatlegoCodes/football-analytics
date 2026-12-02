@@ -7,6 +7,7 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     player: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       upsert: vi.fn(),
     },
   },
@@ -62,6 +63,12 @@ describe("syncStatsBombPlayers", () => {
       id: 501,
     } as never);
 
+    vi.mocked(prisma.player.findMany).mockResolvedValue([
+      {
+        id: 501,
+      },
+    ] as never);
+
     const result = await syncStatsBombPlayers(3895292);
 
     expect(prisma.player.upsert).toHaveBeenCalledWith(
@@ -87,5 +94,7 @@ describe("syncStatsBombPlayers", () => {
         playersProcessed: 1,
       })
     );
+
+    expect(result.startingPlayerIds).toEqual([501]);
   });
 });

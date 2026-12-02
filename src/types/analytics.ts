@@ -74,6 +74,7 @@ export type MatchTeamDetail = {
 export type MatchPlayerStatDetail = {
   playerId: number;
   playerName: string;
+  teamId: number;
   position: string | null;
 
   minutesPlayed: number | null;

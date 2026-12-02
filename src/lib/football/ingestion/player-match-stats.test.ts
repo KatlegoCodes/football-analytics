@@ -193,6 +193,64 @@ describe("syncStatsBombPlayerMatchStats", () => {
     );
   });
 
+  it("calculates minutes played when players are substituted", async () => {
+    vi.mocked(prisma.match.findUnique).mockResolvedValue({
+      id: 381,
+    } as never);
+
+    vi.mocked(prisma.matchEvent.findMany).mockResolvedValue([
+      {
+        externalId: "event-1",
+        playerId: 10,
+        type: "Substitution",
+        substitutionReplacementId: 2000,
+        period: 2,
+        timestamp: "00:15:00.000",
+        minute: 60,
+      },
+      {
+        externalId: "event-2",
+        playerId: 20,
+        type: "Substitution",
+        substitutionReplacementId: 3000,
+        period: 2,
+        timestamp: "00:30:00.000",
+        minute: 75,
+      },
+      {
+        externalId: "event-3",
+        playerId: null,
+        type: "Half End",
+        substitutionReplacementId: null,
+        period: 2,
+        timestamp: "00:45:00.000",
+        minute: 90,
+      },
+    ] as never);
+
+    vi.mocked(prisma.player.findMany).mockResolvedValue([
+      { id: 20, externalId: 2000 },
+      { id: 30, externalId: 3000 },
+    ] as never);
+
+    vi.mocked(prisma.playerMatchStat.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.playerMatchStat.upsert).mockResolvedValue({} as never);
+
+    await syncStatsBombPlayerMatchStats(3895292, [10]);
+
+    const upsertCalls = vi.mocked(prisma.playerMatchStat.upsert).mock.calls;
+
+    const getMinutesPlayed = (playerId: number) => {
+      const playerCall = upsertCalls.find(([args]) => args.create.playerId === playerId);
+
+      return playerCall?.[0].create.minutesPlayed;
+    };
+
+    expect(getMinutesPlayed(10)).toBe(60);
+    expect(getMinutesPlayed(20)).toBe(15);
+    expect(getMinutesPlayed(30)).toBe(15);
+  });
+
   it("throws an error when the match does not exist", async () => {
     vi.mocked(prisma.match.findUnique).mockResolvedValue(null);
 

@@ -19,6 +19,7 @@ export const getMatchDetail = async (matchId: number): Promise<MatchDetail | nul
               id: true,
               name: true,
               position: true,
+              teamId: true,
             },
           },
         },
@@ -54,6 +55,7 @@ export const getMatchDetail = async (matchId: number): Promise<MatchDetail | nul
       ? match.playerStats.map((stat) => ({
           playerId: stat.player.id,
           playerName: stat.player.name,
+          teamId: stat.player.teamId,
           position: stat.player.position,
 
           minutesPlayed: stat.minutesPlayed,

@@ -72,18 +72,32 @@ describe("syncStatsBombPipeline", () => {
     expect(syncStatsBombMatches).toHaveBeenCalledWith(9, 281);
     expect(syncStatsBombPlayers).toHaveBeenCalledWith(3895292);
     expect(syncStatsBombMatchEvents).toHaveBeenCalledWith(3895292);
-    expect(syncStatsBombPlayerMatchStats).toHaveBeenCalledWith(3895292);
+    expect(syncStatsBombPlayerMatchStats).toHaveBeenCalledWith(3895292, undefined);
 
     expect(callOrder).toEqual(["matches", "players", "events", "playerStats"]);
 
     expect(result).toEqual({
       competitionId: 9,
       seasonId: 281,
-      matchExternalId: 3895292,
-      matches: { matchesProcessed: 1 },
-      players: { playersProcessed: 22 },
-      events: { received: 1500 },
-      playerStats: { playersProcessed: 22, created: 22 },
+      matches: {
+        matchesProcessed: 1,
+      },
+      processedMatchCount: 1,
+      matchResults: [
+        {
+          matchExternalId: 3895292,
+          players: {
+            playersProcessed: 22,
+          },
+          events: {
+            received: 1500,
+          },
+          playerStats: {
+            created: 22,
+            playersProcessed: 22,
+          },
+        },
+      ],
     });
   });
 
