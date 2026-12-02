@@ -1,347 +1,348 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/db/prisma";
-import { getTeamForm } from "@/lib/analytics/team-forms";
-import { getTeamPerformance } from "@/lib/analytics/team-performance";
-import { getTeamPerformanceTrend } from "@/lib/analytics/team-trend";
-import { TeamFormChart } from "@/components/analytics/TeamFormChart";
+import { getDashboardData } from "@/lib/analytics/dashboard";
 
-type TeamPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
+type DashboardMatch = Awaited<ReturnType<typeof getDashboardData>>["recentMatches"][number];
 
-const TeamPage = async ({ params }: TeamPageProps) => {
-  const { id } = await params;
-  const teamId = Number(id);
+const formatDate = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 
-  if (!Number.isInteger(teamId) || teamId < 0) {
-    notFound();
-  }
+const formatKickoff = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 
-  const team = await prisma.team.findUnique({
-    where: {
-      id: teamId,
-    },
-  });
-
-  if (!team) {
-    notFound();
-  }
-
-  const season = await prisma.season.findFirst({
-    where: {
-      provider: "football-data",
-    },
-    orderBy: {
-      startYear: "desc",
-    },
-  });
-
-  if (!season) {
-    notFound();
-  }
-
-  const [form, performance, trend] = await Promise.all([
-    getTeamForm(teamId, season.id),
-    getTeamPerformance(teamId, season.id),
-    getTeamPerformanceTrend(teamId, season.id, 10),
-  ]);
-
-  if (!form || !performance || !trend) {
-    notFound();
-  }
-
-  return (
-    <main className="min-h-screen bg-[#F7F6F2] text-[#202631]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-        {/* Breadcrumb */}
-        <div className="mb-8 flex items-center gap-2 text-xs font-medium text-[#8B8B86]">
-          <Link href="/" className="transition-colors hover:text-[#A52A3A]">
-            Overview
-          </Link>
-          <span>/</span>
-          <span className="text-[#202631]">Team Analytics</span>
-        </div>
-
-        {/* Team identity */}
-        <header className="mb-8 overflow-hidden rounded-2xl border border-[#E8E5DE] bg-white shadow-sm">
-          <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-            {team.crestUrl ? (
-              <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-                <Image
-                  src={team.crestUrl}
-                  alt={`${team.name} crest`}
-                  fill
-                  sizes="96px"
-                  className="object-contain"
-                />
-              </div>
-            ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#F0EEE8] text-3xl font-bold text-[#202631] sm:h-24 sm:w-24">
-                {team.shortName?.slice(0, 1) ?? team.name.slice(0, 1)}
-              </div>
-            )}
-
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A52A3A]">
-                Team Analytics
-              </p>
-
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#202631] sm:text-4xl">
-                {team.name}
-              </h1>
-
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-[#8B8B86]">
-                {team.code && <span>{team.code}</span>}
-                {team.code && <span>·</span>}
-                <span>{season.name} Season</span>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Recent form */}
-        <section className="mb-10">
-          <SectionHeading
-            title="Recent Form"
-            description="Results from the team's latest completed matches."
-          />
-
-          {form.matches.length === 0 ? (
-            <div className="rounded-xl border border-[#E8E5DE] bg-white p-6 text-sm text-[#8B8B86]">
-              No completed matches available.
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {form.matches.map((match) => (
-                <Link
-                  key={match.matchId}
-                  href={`/matches/${match.matchId}`}
-                  className="group rounded-xl border border-[#E8E5DE] bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-[#D5CFC3] hover:shadow-sm"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ResultBadge result={match.result} />
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#202631] transition-colors group-hover:text-[#A52A3A]">
-                          {match.opponent}
-                        </p>
-                        <p className="mt-1 text-xs text-[#8B8B86]">
-                          {match.venue === "HOME" ? "Home" : "Away"} fixture
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <p className="text-lg font-bold tabular-nums text-[#202631]">
-                        {match.goalsFor}–{match.goalsAgainst}
-                      </p>
-                      <p className="text-[10px] font-medium uppercase tracking-wider text-[#A09D95]">
-                        Score
-                      </p>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Performance trend */}
-        <section className="mb-10">
-          <SectionHeading
-            title="Performance Trend"
-            description="Rolling points per game across the last 10 completed matches."
-          />
-
-          <div className="rounded-xl border border-[#E8E5DE] bg-white p-5 sm:p-6">
-            <TeamFormChart
-              data={trend.matches.map((match) => ({
-                matchId: match.matchId,
-                opponent: match.opponent,
-                result: match.result,
-                rollingPointsPerGame: match.rollingPointsPerGame,
-              }))}
-            />
-          </div>
-        </section>
-
-        {/* Overall performance */}
-        <section className="mb-10">
-          <SectionHeading
-            title="Season Performance"
-            description="An overview of the team's results and attacking and defensive output."
-          />
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Matches played" value={performance.overall.played} />
-
-            <StatCard label="Points per game" value={performance.overall.pointsPerGame} highlight />
-
-            <StatCard label="Goals per game" value={performance.overall.goalsPerGame} />
-
-            <StatCard
-              label="Goals conceded / game"
-              value={performance.overall.goalsAgainstPerGame}
-            />
-
-            <StatCard label="Wins" value={performance.overall.wins} />
-
-            <StatCard label="Draws" value={performance.overall.draws} />
-
-            <StatCard label="Losses" value={performance.overall.losses} />
-
-            <StatCard
-              label="Goal difference"
-              value={
-                performance.overall.goalDifference > 0
-                  ? `+${performance.overall.goalDifference}`
-                  : performance.overall.goalDifference
-              }
-            />
-          </div>
-        </section>
-
-        {/* Home and away performance */}
-        <section className="mb-10">
-          <SectionHeading
-            title="Venue Breakdown"
-            description="Compare performance at home and away."
-          />
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <PerformancePanel
-              title="Home Performance"
-              subtitle="Results at home"
-              performance={performance.home}
-            />
-
-            <PerformancePanel
-              title="Away Performance"
-              subtitle="Results away from home"
-              performance={performance.away}
-            />
-          </div>
-        </section>
-
-        {/* Data source */}
-        <div className="flex items-center justify-between border-t border-[#E8E5DE] pt-5">
-          <p className="text-xs text-[#8B8B86]">Team ID: {team.id}</p>
-
-          <p className="text-xs font-medium text-[#8B8B86]">Data: football-data.org</p>
-        </div>
+const TeamIdentity = ({
+  name,
+  shortName,
+  crestUrl,
+}: {
+  name: string;
+  shortName: string | null;
+  crestUrl: string | null;
+}) => (
+  <div className="flex min-w-0 items-center gap-3">
+    {crestUrl ? (
+      <Image
+        src={crestUrl}
+        alt={`${name} crest`}
+        width={36}
+        height={36}
+        unoptimized
+        className="h-9 w-9 shrink-0 object-contain"
+      />
+    ) : (
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0EEE8] text-xs font-bold text-[#626B76]">
+        {(shortName || name).slice(0, 2).toUpperCase()}
       </div>
-    </main>
-  );
-};
+    )}
 
-const SectionHeading = ({ title, description }: { title: string; description: string }) => {
-  return (
-    <div className="mb-5">
-      <h2 className="text-xl font-bold tracking-tight text-[#202631]">{title}</h2>
-      <p className="mt-1 text-sm text-[#8B8B86]">{description}</p>
+    <span className="truncate text-sm font-semibold text-[#202631]">{shortName || name}</span>
+  </div>
+);
+
+const SectionHeading = ({
+  title,
+  description,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  description: string;
+  href?: string;
+  linkLabel?: string;
+}) => (
+  <div className="mb-5 flex items-end justify-between gap-4">
+    <div>
+      <h2 className="text-lg font-bold tracking-tight text-[#202631]">{title}</h2>
+      <p className="mt-1 text-sm text-[#858B92]">{description}</p>
     </div>
-  );
-};
 
-const ResultBadge = ({ result }: { result: "W" | "D" | "L" }) => {
-  const styles = {
-    W: "border-[#D9E8DE] bg-[#F0F7F2] text-[#39734B]",
-    D: "border-[#EDE4CC] bg-[#FAF6E9] text-[#9A7629]",
-    L: "border-[#EBD9D9] bg-[#FAF0F0] text-[#A52A3A]",
+    {href && linkLabel && (
+      <Link
+        href={href}
+        className="shrink-0 text-sm font-semibold text-[#94192C] transition hover:text-[#701323]"
+      >
+        {linkLabel} →
+      </Link>
+    )}
+  </div>
+);
+
+const StatCard = ({ label, value, detail }: { label: string; value: number; detail: string }) => (
+  <div className="rounded-2xl border border-[#E8E5DE] bg-white p-5">
+    <p className="text-sm font-medium text-[#858B92]">{label}</p>
+
+    <p className="mt-3 text-3xl font-bold tracking-tight text-[#202631]">
+      {value.toLocaleString("en-GB")}
+    </p>
+
+    <p className="mt-2 text-xs text-[#A0A5AA]">{detail}</p>
+  </div>
+);
+
+const ResultBadge = ({ result }: { result: string }) => {
+  const styles: Record<string, string> = {
+    FINISHED: "bg-[#EAF3ED] text-[#39734D]",
+    SCHEDULED: "bg-[#F0EEE8] text-[#626B76]",
+    TIMED: "bg-[#F0EEE8] text-[#626B76]",
+    IN_PLAY: "bg-[#FCEBEC] text-[#94192C]",
+    PAUSED: "bg-[#FFF3DF] text-[#94651F]",
   };
 
   return (
     <span
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${styles[result]}`}
+      className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+        styles[result] || "bg-[#F0EEE8] text-[#626B76]"
+      }`}
     >
-      {result}
+      {result.replaceAll("_", " ")}
     </span>
   );
 };
 
-const StatCard = ({
-  label,
-  value,
-  highlight = false,
-}: {
-  label: string;
-  value: string | number;
-  highlight?: boolean;
-}) => {
-  return (
-    <div
-      className={`rounded-xl border p-5 ${
-        highlight ? "border-[#E8D3D6] bg-[#FBF5F5]" : "border-[#E8E5DE] bg-white"
-      }`}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#8B8B86]">{label}</p>
+const RecentMatchRow = ({ match }: { match: DashboardMatch }) => (
+  <Link
+    href={`/matches/${match.id}`}
+    className="group flex items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-4 transition hover:border-[#E8E5DE] hover:bg-[#FAF9F6]"
+  >
+    <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+      <span className="truncate text-right text-sm font-semibold text-[#202631]">
+        {match.homeTeam.shortName || match.homeTeam.name}
+      </span>
 
-      <p className="mt-3 text-3xl font-bold tabular-nums text-[#202631]">{value}</p>
+      {match.homeTeam.crestUrl ? (
+        <Image
+          src={match.homeTeam.crestUrl}
+          alt=""
+          width={32}
+          height={32}
+          unoptimized
+          className="h-8 w-8 shrink-0 object-contain"
+        />
+      ) : (
+        <div className="h-8 w-8 shrink-0 rounded-full bg-[#F0EEE8]" />
+      )}
     </div>
-  );
-};
 
-type PerformancePanelProps = {
-  title: string;
-  subtitle: string;
-  performance: {
-    played: number;
-    wins: number;
-    draws: number;
-    losses: number;
-    goalsFor: number;
-    goalsAgainst: number;
-    pointsPerGame: number;
-    cleanSheets: number;
-    failedToScore: number;
-  };
-};
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <span className="rounded-lg bg-[#F0EEE8] px-3 py-1.5 text-sm font-bold tabular-nums text-[#202631]">
+        {match.homeScore ?? "–"} : {match.awayScore ?? "–"}
+      </span>
+      <span className="text-[10px] text-[#A0A5AA]">{formatDate(match.playedAt)}</span>
+    </div>
 
-const PerformancePanel = ({ title, subtitle, performance }: PerformancePanelProps) => {
-  return (
-    <div className="rounded-xl border border-[#E8E5DE] bg-white p-6">
-      <div className="mb-6">
-        <h3 className="font-bold text-[#202631]">{title}</h3>
-        <p className="mt-1 text-xs text-[#8B8B86]">{subtitle}</p>
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      {match.awayTeam.crestUrl ? (
+        <Image
+          src={match.awayTeam.crestUrl}
+          alt=""
+          width={32}
+          height={32}
+          unoptimized
+          className="h-8 w-8 shrink-0 object-contain"
+        />
+      ) : (
+        <div className="h-8 w-8 shrink-0 rounded-full bg-[#F0EEE8]" />
+      )}
+
+      <span className="truncate text-sm font-semibold text-[#202631]">
+        {match.awayTeam.shortName || match.awayTeam.name}
+      </span>
+    </div>
+  </Link>
+);
+
+const UpcomingMatchRow = ({ match }: { match: DashboardMatch }) => (
+  <Link
+    href={`/matches/${match.id}`}
+    className="group flex items-center gap-4 rounded-xl border border-transparent p-3 transition hover:border-[#E8E5DE] hover:bg-[#FAF9F6]"
+  >
+    <div className="flex w-14 shrink-0 flex-col items-center">
+      <span className="text-xs font-bold text-[#202631]">
+        {new Intl.DateTimeFormat("en-GB", {
+          day: "2-digit",
+          month: "short",
+        }).format(match.playedAt)}
+      </span>
+      <span className="mt-1 text-[10px] text-[#A0A5AA]">
+        {new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(match.playedAt)}
+      </span>
+    </div>
+
+    <div className="h-9 w-px bg-[#E8E5DE]" />
+
+    <div className="min-w-0 flex-1 space-y-2">
+      <div className="flex items-center gap-2">
+        <TeamIdentity
+          name={match.homeTeam.name}
+          shortName={match.homeTeam.shortName}
+          crestUrl={match.homeTeam.crestUrl}
+        />
       </div>
 
-      <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3">
-        <Metric label="Played" value={performance.played} />
-
-        <Metric
-          label="W / D / L"
-          value={`${performance.wins} / ${performance.draws} / ${performance.losses}`}
+      <div className="flex items-center gap-2">
+        <TeamIdentity
+          name={match.awayTeam.name}
+          shortName={match.awayTeam.shortName}
+          crestUrl={match.awayTeam.crestUrl}
         />
-
-        <Metric label="Points per game" value={performance.pointsPerGame} />
-
-        <Metric
-          label="Goals scored / conceded"
-          value={`${performance.goalsFor}–${performance.goalsAgainst}`}
-        />
-
-        <Metric label="Clean sheets" value={performance.cleanSheets} />
-
-        <Metric label="Failed to score" value={performance.failedToScore} />
       </div>
     </div>
-  );
-};
 
-const Metric = ({ label, value }: { label: string; value: string | number }) => {
+    <span className="text-xs font-semibold text-[#94192C] transition group-hover:translate-x-1">
+      →
+    </span>
+  </Link>
+);
+
+const EmptyState = ({ message }: { message: string }) => (
+  <div className="flex min-h-40 items-center justify-center rounded-xl bg-[#FAF9F6] px-6 text-center">
+    <p className="max-w-xs text-sm text-[#858B92]">{message}</p>
+  </div>
+);
+
+const HomePage = async () => {
+  const season = await prisma.season.findFirst({
+    where: {
+      provider: "football-data",
+    },
+    orderBy: [{ startYear: "desc" }, { endYear: "desc" }],
+  });
+
+  if (!season) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+        <h1 className="text-2xl font-bold text-[#202631]">Welcome to Football Analytics</h1>
+        <p className="mt-2 text-sm text-[#858B92]">
+          No football-data.org season has been synced yet.
+        </p>
+      </div>
+    );
+  }
+
+  const data = await getDashboardData(season.id);
+
   return (
-    <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#A09D95]">{label}</p>
+    <div className="space-y-9">
+      {/* Page heading */}
+      <header className="flex flex-col justify-between gap-4 border-b border-[#E8E5DE] pb-7 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#94192C]">
+            Football intelligence
+          </p>
 
-      <p className="mt-2 text-lg font-bold tabular-nums text-[#202631]">{value}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#202631] sm:text-4xl">
+            Overview
+          </h1>
+
+          <p className="mt-2 text-sm text-[#858B92]">Your football data, brought into focus.</p>
+        </div>
+
+        <div className="flex items-center gap-3 self-start rounded-xl border border-[#E8E5DE] bg-white px-4 py-3 sm:self-auto">
+          <div className="h-2 w-2 rounded-full bg-[#4C9463]" />
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#A0A5AA]">
+              Active season
+            </p>
+            <p className="mt-0.5 text-sm font-bold text-[#202631]">{season.name}</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Summary statistics */}
+      <section>
+        <SectionHeading title="At a glance" description="A snapshot of your football database." />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Teams" value={data.summary.teams} detail="Across football-data.org" />
+          <StatCard label="Matches" value={data.summary.matches} detail="In the selected season" />
+          <StatCard
+            label="Completed"
+            value={data.summary.finishedMatches}
+            detail="Finished matches"
+          />
+          <StatCard
+            label="Goals scored"
+            value={data.summary.goals}
+            detail="Across completed matches"
+          />
+        </div>
+      </section>
+
+      {/* Match centre */}
+      <section>
+        <SectionHeading
+          title="Match centre"
+          description="Results and fixtures from the selected season."
+          href="/matches"
+          linkLabel="All matches"
+        />
+
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          {/* Recent results */}
+          <div className="rounded-2xl border border-[#E8E5DE] bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-[#202631]">Recent results</h3>
+                <p className="mt-1 text-xs text-[#A0A5AA]">Latest completed matches</p>
+              </div>
+
+              <ResultBadge result="FINISHED" />
+            </div>
+
+            {data.recentMatches.length > 0 ? (
+              <div className="divide-y divide-[#F0EEE8]">
+                {data.recentMatches.map((match) => (
+                  <RecentMatchRow key={match.id} match={match} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState message="No completed matches are available for this season yet." />
+            )}
+          </div>
+
+          {/* Upcoming fixtures */}
+          <div className="rounded-2xl border border-[#E8E5DE] bg-white p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="font-bold text-[#202631]">Upcoming fixtures</h3>
+              <p className="mt-1 text-xs text-[#A0A5AA]">What's coming up next</p>
+            </div>
+
+            {data.upcomingMatches.length > 0 ? (
+              <div className="space-y-2">
+                {data.upcomingMatches.map((match) => (
+                  <UpcomingMatchRow key={match.id} match={match} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState message="There are no upcoming fixtures scheduled for this season." />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Data source footer */}
+      <footer className="flex flex-col gap-2 border-t border-[#E8E5DE] pt-5 text-xs text-[#A0A5AA] sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          Data source: <span className="font-semibold text-[#626B76]">football-data.org</span>
+        </p>
+        <p>Season: {season.name}</p>
+      </footer>
     </div>
   );
 };
 
-export default TeamPage;
+export default HomePage;
