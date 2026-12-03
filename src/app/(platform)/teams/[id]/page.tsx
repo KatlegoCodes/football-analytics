@@ -14,6 +14,21 @@ type TeamPageProps = {
   }>;
 };
 
+const formatFixtureDate = (date: Date) => {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  }).format(date);
+};
+
+const formatFixtureTime = (date: Date) => {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
 const TeamPage = async ({ params }: TeamPageProps) => {
   const { id } = await params;
   const teamId = Number(id);
@@ -50,6 +65,25 @@ const TeamPage = async ({ params }: TeamPageProps) => {
     getTeamPerformance(teamId, season.id),
     getTeamPerformanceTrend(teamId, season.id, 10),
   ]);
+
+  const upcomingFixtures = await prisma.match.findMany({
+    where: {
+      provider: "football-data",
+      seasonId: season.id,
+      playedAt: {
+        gte: new Date(),
+      },
+      OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+    },
+    include: {
+      homeTeam: true,
+      awayTeam: true,
+    },
+    orderBy: {
+      playedAt: "asc",
+    },
+    take: 5,
+  });
 
   if (!form || !performance || !trend) {
     notFound();
@@ -148,6 +182,77 @@ const TeamPage = async ({ params }: TeamPageProps) => {
                   </div>
                 </Link>
               ))}
+            </div>
+          )}
+        </section>
+
+        {/* Upcoming fixtures */}
+        <section className="mb-10">
+          <SectionHeading
+            title="Upcoming Fixtures"
+            description="The team's next scheduled matches."
+          />
+
+          {upcomingFixtures.length === 0 ? (
+            <div className="rounded-xl border border-[#E8E5DE] bg-white p-6 text-sm text-[#8B8B86]">
+              No upcoming fixtures available.
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {upcomingFixtures.map((match) => {
+                const isHome = match.homeTeamId === teamId;
+                const opponent = isHome ? match.awayTeam : match.homeTeam;
+
+                return (
+                  <Link
+                    key={match.id}
+                    href={`/matches/${match.id}`}
+                    className="group rounded-xl border border-[#E8E5DE] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#D5CFC3] hover:shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#A52A3A]">
+                        {isHome ? "Home" : "Away"}
+                      </span>
+
+                      <span className="text-xs text-[#8B8B86]">
+                        {formatFixtureDate(match.playedAt).toString()}
+                      </span>
+                    </div>
+
+                    <div className="mt-5 flex items-center gap-3">
+                      {opponent.crestUrl ? (
+                        <div className="relative h-10 w-10 shrink-0">
+                          <Image
+                            src={opponent.crestUrl}
+                            alt={`${opponent.name} crest`}
+                            fill
+                            sizes="40px"
+                            className="object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F0EEE8] text-sm font-bold">
+                          {opponent.name.slice(0, 1)}
+                        </div>
+                      )}
+
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[#202631] group-hover:text-[#A52A3A]">
+                          {opponent.name}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[#8B8B86]">
+                          {formatFixtureTime(match.playedAt).toString()} kickoff
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 border-t border-[#E8E5DE] pt-3 text-xs text-[#8B8B86]">
+                      {match.homeTeam.name} vs {match.awayTeam.name}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
