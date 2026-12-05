@@ -4,30 +4,7 @@ import { getDashboardData } from "@/lib/analytics/dashboard";
 import { prisma } from "@/lib/db/prisma";
 import { getStandings } from "@/lib/analytics/standings";
 import { StandingsTable } from "@/components/analytics/StandingsTable";
-
-type DashboardMatch = {
-  id: number;
-  playedAt: Date;
-  homeScore: number | null;
-  awayScore: number | null;
-  homeTeam: {
-    name: string;
-    shortName: string | null;
-  };
-  awayTeam: {
-    name: string;
-    shortName: string | null;
-  };
-};
-
-const formatMatchDate = (date: Date) =>
-  new Intl.DateTimeFormat("en-ZA", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Johannesburg",
-  }).format(date);
+import DashboardMatchList from "@/components/analytics/DashboardMatchList";
 
 const SummaryCard = ({
   label,
@@ -45,61 +22,6 @@ const SummaryCard = ({
     </p>
     <p className="mt-2 text-xs text-[#99958E]">{description}</p>
   </div>
-);
-
-const MatchList = ({
-  title,
-  matches,
-  showScore = false,
-}: {
-  title: string;
-  matches: DashboardMatch[];
-  showScore?: boolean;
-}) => (
-  <section className="min-w-0">
-    <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-lg font-semibold text-[#202631]">{title}</h2>
-      <span className="text-xs text-[#99958E]">{matches.length} matches</span>
-    </div>
-
-    <div className="overflow-hidden rounded-xl border border-[#E8E5DF] bg-white">
-      {matches.length === 0 ? (
-        <p className="p-6 text-sm text-[#77746F]">No matches available.</p>
-      ) : (
-        matches.map((match) => (
-          <Link
-            key={match.id}
-            href={`/matches/${match.id}`}
-            className="flex items-center justify-between gap-4 border-b border-[#F0EEEA] p-4 last:border-0 transition-colors hover:bg-[#FAF9F7]"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-[#202631]">
-                {match.homeTeam.shortName ?? match.homeTeam.name}
-              </p>
-              <p className="mt-1 truncate text-sm text-[#77746F]">
-                {match.awayTeam.shortName ?? match.awayTeam.name}
-              </p>
-            </div>
-
-            <div className="shrink-0 text-right">
-              {showScore && match.homeScore !== null && match.awayScore !== null ? (
-                <p className="text-sm font-semibold tabular-nums text-[#202631]">
-                  {match.homeScore} – {match.awayScore}
-                </p>
-              ) : (
-                <p className="text-xs font-medium text-[#77746F]">
-                  {formatMatchDate(match.playedAt)}
-                </p>
-              )}
-              <p className="mt-1 text-[11px] text-[#A09B93]">
-                {showScore ? "Final score" : "Kick-off"}
-              </p>
-            </div>
-          </Link>
-        ))
-      )}
-    </div>
-  </section>
 );
 
 const Dashboard = async () => {
@@ -149,7 +71,6 @@ const Dashboard = async () => {
           <p className="mt-1 text-xs text-[#99958E]">Season {currentSeason.startYear}</p>
         </div>
       </header>
-
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-[#202631]">Season at a glance</h2>
@@ -179,7 +100,6 @@ const Dashboard = async () => {
           />
         </div>
       </section>
-
       <section>
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -199,12 +119,12 @@ const Dashboard = async () => {
 
         <StandingsTable standings={standings} />
       </section>
-
       <section className="grid gap-8 lg:grid-cols-2">
-        <MatchList title="Recent results" matches={dashboard.recentMatches} showScore />
-        <MatchList title="Upcoming matches" matches={dashboard.upcomingMatches} />
-      </section>
+        <DashboardMatchList title="Recent results" matches={dashboard.recentMatches} showScore />
 
+        <DashboardMatchList title="Upcoming matches" matches={dashboard.upcomingMatches} />
+      </section>
+      ;
       <footer className="border-t border-[#E8E5DF] pt-5">
         <p className="text-xs text-[#99958E]">
           Statistics are based on the latest available football-data season. Other competition
