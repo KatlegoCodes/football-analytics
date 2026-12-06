@@ -15,9 +15,6 @@ const main = async () => {
 
   const result = await syncFootballData("PL", league.id);
 
-  console.log("\nSync summary:");
-  console.log(result);
-
   console.log("\nFootball Sync Complete:");
   console.log(result);
 };
