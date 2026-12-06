@@ -37,7 +37,7 @@ const TeamsPage = async () => {
 
   return (
     <div className="space-y-0">
-      <header className="border-b border-[#E8E5DE0] pb-8">
+      <header className="border-b border-[#E8E5DE0] pb-4">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A52A3A]">
           Football Analytics / Directory
         </p>
@@ -55,12 +55,12 @@ const TeamsPage = async () => {
       </header>
 
       <section className="grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-[#E8E5DE] bg-white p-5">
+        <div className="rounded-xl border border-[#E8E5DE] bg-white p-5 mt-3">
           <p className="text-sm text-[#8B8B86]">Total Teams</p>
           <p className="mt-3 text-3xl font-semibold tabular-nums text-[#202631]">{teams.length}</p>
         </div>
 
-        <div className="rounded-xl border border-[#E8E5DE] bg-white p-5">
+        <div className="rounded-xl border border-[#E8E5DE] bg-white p-5 mt-3">
           <p className="text-sm text-[#8B8B86]">Competitions</p>
           <p className="mt-3 text-3xl font-semibold tabular-nums text-[#202631]">
             {competitions.length}
@@ -77,7 +77,7 @@ const TeamsPage = async () => {
           {competitions.map(([competition, competitionTeams]) => (
             <section key={competition} className="space-y-5">
               <div className="flex items-center justify-between border-b border-[#E8E5DE] pb-3">
-                <h2 className="text-xl font-bold text-[#202631]">{competition}</h2>
+                <h2 className="text-xl font-bold text-[#202631] mt-3">{competition}</h2>
 
                 <span className="text-xs text-[#8B8B86]">{competitionTeams.length} teams</span>
               </div>
