@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { prisma } from "@/lib/db/prisma";
 import { getStatsBombArchive } from "@/lib/analytics/statsbomb-archive";
 import Link from "next/link";
