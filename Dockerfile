@@ -27,8 +27,7 @@ RUN DATABASE_URL="postgresql://user:password@localhost:5432/football_analytics" 
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm build
-
+RUN DATABASE_URL="postgresql://user:password@localhost:5432/football_analytics" pnpm build
 # Production runtime
 FROM base AS runner
 
