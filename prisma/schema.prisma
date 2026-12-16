@@ -1,0 +1,226 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model League {
+  id        Int      @id @default(autoincrement())
+  name      String
+  country   String?
+  createdAt DateTime @default(now())
+
+  teams Team[]
+}
+
+model Team {
+  id         Int     @id @default(autoincrement())
+  externalId Int?
+  provider   String?
+  name       String
+  shortName  String?
+  code       String?
+  crestUrl   String?
+  leagueId   Int
+
+  league      League          @relation(fields: [leagueId], references: [id])
+  players     Player[]
+  homeMatches Match[]         @relation("HomeMatches")
+  awayMatches Match[]         @relation("awayMatches")
+  events      MatchEvent[]
+  matchStats  teamMatchStat[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+}
+
+model Season {
+  id         Int     @id @default(autoincrement())
+  externalId Int?
+  provider   String?
+  name       String
+  startYear  Int
+  endYear    Int
+
+  matches   Match[]
+  createdAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+}
+
+model Match {
+  id         Int     @id @default(autoincrement())
+  externalId Int?
+  provider   String?
+
+  homeTeamId Int
+  awayTeamId Int
+
+  homeScore Int?
+  awayScore Int?
+
+  playedAt DateTime
+  status   String
+
+  matchday Int?
+
+  seasonId Int
+
+  homeTeam Team   @relation("HomeMatches", fields: [homeTeamId], references: [id])
+  awayTeam Team   @relation("awayMatches", fields: [awayTeamId], references: [id])
+  season   Season @relation(fields: [seasonId], references: [id])
+
+  createdAt   DateTime          @default(now())
+  playerStats PlayerMatchStat[]
+  matchEvents MatchEvent[]
+  teamStats   teamMatchStat[]
+
+  @@unique([provider, externalId])
+}
+
+model MatchEvent {
+  id Int @id @default(autoincrement())
+
+  provider   String
+  externalId String
+
+  matchId Int
+
+  minute     Int
+  extraTime  Int?
+  period     Int?
+  timestamp  String?
+  eventIndex Int?
+
+  type   String
+  detail String?
+
+  locationX Float?
+  locationY Float?
+
+  shotOutcome   String?
+  shotXg        Float?
+  shotBodyPart  String?
+  shotTechnique String?
+
+  passOutcome        String?
+  passType           String?
+  passRecipientId    Int?    @map("passReciepentId")
+  passAssistId       Int?
+  passAssistedShotId String?
+
+  duelType    String?
+  duelOutcome String?
+
+  foulCard String?
+
+  substitutionReplacementId   Int?
+  substitutionReplacementName String?
+
+  teamId   Int?
+  playerId Int?
+
+  match Match @relation(fields: [matchId], references: [id])
+
+  team Team? @relation(fields: [teamId], references: [id])
+
+  player Player? @relation(fields: [playerId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+}
+
+model Player {
+  id Int @id @default(autoincrement())
+
+  externalId Int?
+  provider   String?
+
+  name        String
+  position    String?
+  nationality String?
+  dateOfBirth DateTime?
+
+  teamId Int
+
+  team Team @relation(fields: [teamId], references: [id])
+
+  matchStats PlayerMatchStat[]
+  events     MatchEvent[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+}
+
+model PlayerMatchStat {
+  id Int @id @default(autoincrement())
+
+  playerId Int
+  matchId  Int
+
+  minutesPlayed Int?
+
+  goals         Int @default(0)
+  assists       Int @default(0)
+  shots         Int @default(0)
+  shotsOnTarget Int @default(0)
+
+  passes          Int @default(0)
+  passesCompleted Int @default(0)
+  keyPasses       Int @default(0)
+
+  tackles       Int @default(0)
+  interceptions Int @default(0)
+
+  yellowCards Int @default(0)
+  redCards    Int @default(0)
+
+  player Player @relation(fields: [playerId], references: [id])
+
+  match Match @relation(fields: [matchId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([playerId, matchId])
+}
+
+model teamMatchStat {
+  id Int @id @default(autoincrement())
+
+  teamId  Int
+  matchId Int
+
+  possession Int
+
+  shots         Int @default(0)
+  shotsOnTarget Int @default(0)
+
+  corners Int @default(0)
+  fouls   Int @default(0)
+
+  yellowCards Int @default(0)
+  redCards    Int @default(0)
+
+  offsides Int @default(0)
+
+  passes       Int @default(0)
+  passAccuracy Int
+
+  team  Team  @relation(fields: [teamId], references: [id])
+  match Match @relation(fields: [matchId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, matchId])
+}
