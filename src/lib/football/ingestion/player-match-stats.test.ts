@@ -241,7 +241,9 @@ describe("syncStatsBombPlayerMatchStats", () => {
     const upsertCalls = vi.mocked(prisma.playerMatchStat.upsert).mock.calls;
 
     const getMinutesPlayed = (playerId: number) => {
-      const playerCall = upsertCalls.find(([args]) => args.create.playerId === playerId);
+      const playerCall = upsertCalls.find(
+        (call: (typeof upsertCalls)[number]) => call[0].create.playerId === playerId
+      );
 
       return playerCall?.[0].create.minutesPlayed;
     };
